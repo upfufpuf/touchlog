@@ -89,6 +89,13 @@ class T(unittest.TestCase):
         self.assertIn("ZeroDivisionError", err)
         self.assertIn("1 real thing", err)
 
+    def test_script_sees_what_it_sees_alone(self):
+        code = """
+            import sys, os
+            print(type(__builtins__).__name__, __name__, os.path.basename(__file__), sys.argv[1:], sys.modules['__main__'].__dict__ is globals(), os.path.basename(sys.path[0]) == os.path.basename(os.path.dirname(os.path.abspath(__file__))), file=sys.stderr)
+            """
+        self.assertIn("module __main__ victim.py [] True True", run(code)[1])
+
     def test_watches_itself_under_unittest(self):
         r = subprocess.run([sys.executable, TOOL, "-m", "unittest", "--help"], capture_output=True, text=True, cwd=HERE, timeout=60, errors="replace")
         self.assertEqual(r.returncode, 0)

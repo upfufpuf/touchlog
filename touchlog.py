@@ -14,6 +14,7 @@ It reports: network connections and name lookups (not to this computer itself), 
 files written, renamed or deleted outside the temp folder. Reading files is not reported.
 It only watches. Nothing is blocked. One file, no dependencies, Python 3.8 or newer.
 """
+import builtins
 import os
 import runpy
 import sys
@@ -165,12 +166,13 @@ def main(argv):
     target = argv[1] if module else argv[0]
     sys.argv = argv[1:] if module else argv
     sys.path[0] = os.getcwd() if module else os.path.dirname(os.path.abspath(target))
+    same = {"__builtins__": builtins}       # as when Python starts the script itself; runpy alone would hand it a dict
     w.on = True
     try:
         if module:
-            runpy.run_module(target, run_name="__main__", alter_sys=True)
+            runpy.run_module(target, init_globals=same, run_name="__main__", alter_sys=True)
         else:
-            runpy.run_path(target, run_name="__main__")
+            runpy.run_path(target, init_globals=same, run_name="__main__")
     except SystemExit as e:
         code = e.code if isinstance(e.code, int) else 0 if e.code is None else 1
         if isinstance(e.code, str):
