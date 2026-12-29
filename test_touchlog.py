@@ -33,6 +33,20 @@ class T(unittest.TestCase):
         self.assertIn("nothing real was touched", err)
         self.assertEqual(rc, 0)
 
+    def test_cleaning_a_temp_folder_is_not_real(self):
+        rc, err = run("""
+            import tempfile, os
+            with tempfile.TemporaryDirectory() as d:
+                os.mkdir(os.path.join(d, 'sub'))
+                open(os.path.join(d, 'sub', 'a.txt'), 'w').close()
+            """, "--strict")
+        self.assertIn("nothing real was touched", err)
+        self.assertEqual(rc, 0)
+
+    def test_deleting_a_real_tree_is_seen(self):
+        _rc, err = run("import os, shutil\nos.mkdir('t')\nopen('t/a', 'w').close()\nshutil.rmtree('t')\n")
+        self.assertRegex(err, r"delete +.*[\\/]t(  \(|\n)")
+
     def test_write_names_the_line(self):
         rc, err = run("import os\nopen('out.txt', 'w').close()\nos.remove('out.txt')\n", "--strict")
         self.assertEqual(rc, 3, err)

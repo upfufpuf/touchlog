@@ -23,12 +23,26 @@ import threading
 
 WRITE = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND
 DELETES = {"os.remove": "delete", "os.rmdir": "delete", "shutil.rmtree": "delete", "os.rename": "rename", "os.mkdir": "write", "os.truncate": "write"}
+DIR_FD = {"os.remove": 1, "os.rmdir": 1, "os.rename": 2, "os.mkdir": 2, "shutil.rmtree": 1}     # where each event carries the folder handle its path is relative to
 RUNS = ("subprocess.Popen", "os.system", "os.exec", "os.posix_spawn", "os.startfile")
 HERE = os.path.normcase(os.path.realpath(__file__))
 
 
 def real(p):
     return os.path.normcase(os.path.realpath(os.fsdecode(p)))
+
+
+def folder_of(fd):
+    """The path of an open folder handle, or None where the system cannot say."""
+    try:
+        return os.readlink("/proc/self/fd/%d" % fd)
+    except OSError:
+        pass
+    try:
+        import fcntl
+        return os.fsdecode(fcntl.fcntl(fd, fcntl.F_GETPATH, b"\0" * 1024).rstrip(b"\0"))
+    except (ImportError, AttributeError, OSError):
+        return None
 
 
 def inside(path, folder):
@@ -78,7 +92,14 @@ class Watch:
             writes = any(c in mode for c in "wax+") if isinstance(mode, str) else bool((flags or 0) & WRITE)
             return self.file("write", path) if writes else None
         if event in DELETES:
-            return self.file(DELETES[event], args[0])
+            path, at = args[0], DIR_FD.get(event)
+            fd = args[at] if at is not None and len(args) > at else None
+            if isinstance(fd, int) and fd >= 0 and not isinstance(path, int) and not os.path.isabs(os.fsdecode(path)):
+                folder = folder_of(fd)
+                if folder is None:
+                    return None         # cleaning a folder tree reports the tree itself, so nothing is lost
+                path = os.path.join(folder, os.fsdecode(path))
+            return self.file(DELETES[event], path)
         if event in RUNS:
             cmd = args[1] if event == "subprocess.Popen" else args[0]
             return "run", (cmd if isinstance(cmd, str) else " ".join(map(str, cmd)) if isinstance(cmd, (list, tuple)) else os.fsdecode(cmd))[:200]
