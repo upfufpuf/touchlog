@@ -75,6 +75,18 @@ class T(unittest.TestCase):
             """)
         self.assertRegex(err, r"connect +192\.0\.2\.1 port 80")
 
+    def test_the_installed_command_is_not_the_caller(self):
+        with tempfile.TemporaryDirectory() as d:
+            for name, text in (("victim.py", "open('x.txt', 'w').close()\n"), ("launcher.py", "import sys, touchlog\nsys.exit(touchlog.main())\n")):
+                with open(os.path.join(d, name), "w", encoding="utf-8") as f:
+                    f.write(text)
+            tmp = os.path.join(d, "tmp")
+            os.mkdir(tmp)
+            env = dict(os.environ, TMPDIR=tmp, TEMP=tmp, TMP=tmp, PYTHONPATH=HERE)
+            r = subprocess.run([sys.executable, "launcher.py", "victim.py"], capture_output=True, text=True, env=env, cwd=d, timeout=60, errors="replace")
+        self.assertIn("victim.py:1", r.stderr)
+        self.assertNotIn("launcher.py", r.stderr)
+
     def test_many_from_one_line_are_folded(self):
         _rc, err = run("for i in range(5):\n    open('f%d.txt' % i, 'w').close()\n")
         self.assertIn("5 real thing(s)", err)

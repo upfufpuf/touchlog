@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "touchlog"
+version = "0.1.0"
+description = "See what your Python tests really touch: network, programs and files, with the line that did it."
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "MIT"}
+
+[project.urls]
+Homepage = "https://github.com/upfufpuf/touchlog"
+
+[project.scripts]
+touchlog = "touchlog:main"
+
+[tool.setuptools]
+py-modules = ["touchlog"]

@@ -21,6 +21,14 @@ It was written after a suite that said "all pass" turned out to be raising two r
 
 One file. No dependencies, no pytest needed, Python 3.8 or newer.
 
+## Install
+
+```sh
+pip install git+https://github.com/upfufpuf/touchlog
+```
+
+That gives you the command `touchlog`. Or skip the install: download `touchlog.py` and run it with Python.
+
 ## What it reports
 
 - network connections and name lookups, except to this computer itself
@@ -52,5 +60,10 @@ It uses Python's audit hooks ([PEP 578](https://peps.python.org/pep-0578/)).
 ```sh
 python test_touchlog.py
 ```
+
+## Other small tools
+
+- [skipcheck](https://github.com/upfufpuf/skipcheck): find out whether a reminder actually works: skip half of them at random and compare.
+- [whatargs](https://github.com/upfufpuf/whatargs): see what a program really receives when you run a command in cmd, PowerShell and bash.
 
 MIT license.

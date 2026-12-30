@@ -62,9 +62,13 @@ class Watch:
 
     def where(self):
         """The nearest line that is neither Python's own library, an installed package, nor this file; and, when that is a helper, the line in another file that called it."""
-        f, near, near_file = sys._getframe(2), None, None
+        f, near, near_file, left = sys._getframe(2), None, None, False
         while f:
             name = f.f_code.co_filename
+            own = not name.startswith("<") and real(name) == HERE
+            if own and left:      # beyond this file lies only what started touchlog itself
+                break
+            left = left or not own
             if not name.startswith("<"):
                 p = real(name)
                 if p != HERE and not any(inside(p, d) for d in self.lib):
@@ -147,7 +151,8 @@ class Watch:
         return "\n".join(out)
 
 
-def main(argv):
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
     strict, allow = False, []
     while argv and argv[0] in ("--strict", "--allow"):
         if argv[0] == "--strict":
